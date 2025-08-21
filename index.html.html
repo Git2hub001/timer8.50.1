@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Work Shift Timer</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f4f9;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      transition: background 0.6s ease, color 0.6s ease;
+    }
+    .dark-mode { background: #121212; color: #f1f1f1; }
+
+    .app-container {
+      background: white;
+      padding: 25px;
+      border-radius: 22px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      text-align: center;
+      width: 350px;
+      transition: background 0.6s ease, color 0.6s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .dark-mode .app-container { background: #1e1e1e; }
+
+    h2 { margin-bottom: 20px; color: #333; font-weight: 600; transition: color 0.6s ease; }
+    .dark-mode h2 { color: #f1f1f1; }
+
+    /* aligned entry + buttons */
+    .entry-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 15px;
+    }
+    input[type="time"] {
+      flex: 1;
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid rgba(0,0,0,0.1);
+      font-size: 16px;
+      text-align: center;
+      background: rgba(255,255,255,0.25);
+      backdrop-filter: blur(6px);
+      transition: 0.3s;
+    }
+    input[type="time"]:focus { border-color: #007bff; outline: none; }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 18px;
+      cursor: pointer;
+      background: #007bff;
+      color: white;
+      font-weight: 600;
+      font-size: 15px;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+    button:hover { background: #0056b3; transform: scale(1.05); }
+    button:disabled { background: #aaa; cursor: not-allowed; }
+
+    .small-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: #444;
+      border-radius: 12px;
+      width: auto;
+      cursor: pointer;
+      transition: background 0.6s ease;
+    }
+
+    /* Restriction toggle */
+    .restriction-container {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .restriction-label {
+      font-size: 11px;
+      font-weight: bold;
+      color: #444;
+      transition: color 0.6s ease;
+    }
+    .dark-mode .restriction-label { color: #ddd; }
+    .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #ccc; transition: .4s; border-radius: 34px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px;
+      background-color: white; transition: .4s; border-radius: 50%;
+    }
+    input:checked + .slider { background-color: #007bff; }
+    input:checked + .slider:before { transform: translateX(18px); }
+
+    /* Exit time & datetime (translucent list look) */
+    .output, .datetime {
+      margin-top: 8px;
+      font-size: 18px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      transition: background 0.6s ease, color 0.6s ease;
+    }
+    .output {
+      font-size: 24px;
+      font-weight: bold;
+      color: #007bff;
+    }
+    .datetime { font-size: 14px; font-weight: 500; color: #555; }
+
+    .dark-mode .output { color: #4db8ff; background: rgba(0,0,0,0.3); }
+    .dark-mode .datetime { color: #ddd; background: rgba(0,0,0,0.3); }
+
+    /* Circle timer aligned */
+    .circle-container {
+      margin: 20px auto;
+      position: relative;
+      width: 220px;
+      height: 220px;
+    }
+    svg { transform: rotate(-90deg); }
+    .circle-bg {
+      fill: none;
+      stroke: #ddd;
+      stroke-width: 15;
+    }
+    .circle-progress {
+      fill: none;
+      stroke-width: 15;
+      stroke-linecap: round;
+      stroke-dasharray: 565;
+      stroke-dashoffset: 565;
+      transition: stroke 0.5s linear;
+    }
+    .circle-text {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 22px;
+      font-weight: bold;
+      font-family: monospace;
+      letter-spacing: 2px;
+      color: #d9534f;
+      transition: color 0.6s ease;
+    }
+    .dark-mode .circle-text { color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <h2>Work Shift Timer</h2>
+
+    <!-- Restriction Toggle -->
+    <div class="restriction-container">
+      <span class="restriction-label">Restrict</span>
+      <label class="switch">
+        <input type="checkbox" id="restrictionToggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <!-- Aligned row -->
+    <div class="entry-row">
+      <input type="time" id="entryTime">
+      <button id="startBtn" onclick="startShift()">Start</button>
+      <button onclick="resetShift()">Reset</button>
+    </div>
+
+    <div class="output" id="exitTime"></div>
+    <div class="datetime" id="datetime"></div>
+
+    <div class="circle-container">
+      <svg width="220" height="220">
+        <circle class="circle-bg" cx="110" cy="110" r="90"></circle>
+        <circle class="circle-progress" id="circleProgress" cx="110" cy="110" r="90"></circle>
+      </svg>
+      <div class="circle-text" id="countdown">00:00:00:00</div>
+    </div>
+
+    <button class="small-btn" onclick="toggleDarkMode()">🌙</button>
+  </div>
+
+  <script>
+    let countdownInterval;
+    let totalShiftMs = 8.5 * 60 * 60 * 1000;
+
+    function startShift() {
+      clearInterval(countdownInterval);
+
+      let entryInput = document.getElementById("entryTime");
+      let entry = entryInput.value;
+      let startBtn = document.getElementById("startBtn");
+
+      if (!entry) { alert("Please enter your entry time."); return; }
+
+      let [hours, minutes] = entry.split(":").map(Number);
+      let restrictionEnabled = document.getElementById("restrictionToggle").checked;
+
+      if (restrictionEnabled) {
+        if (hours < 9 || (hours === 9 && minutes < 30) || (hours === 10 && minutes > 30) || hours > 10) {
+          alert("Entry time must be between 9:30 AM and 10:30 AM.");
+          return;
+        }
+      }
+
+      let entryDate = new Date();
+      entryDate.setHours(hours, minutes, 0, 0);
+      let exitDate = new Date(entryDate.getTime() + totalShiftMs);
+
+      let options = { hour: 'numeric', minute: 'numeric', hour12: true };
+      document.getElementById("exitTime").innerText = "Exit: " + exitDate.toLocaleTimeString([], options);
+
+      // disable input + start
+      entryInput.disabled = true;
+      startBtn.disabled = true;
+
+      function updateCountdown() {
+        let now = new Date();
+        let remaining = exitDate - now;
+
+        if (remaining <= 0) {
+          document.getElementById("countdown").innerText = "Shift Over!";
+          document.getElementById("circleProgress").style.strokeDashoffset = 0;
+          document.getElementById("circleProgress").style.stroke = "green";
+          if (navigator.vibrate) navigator.vibrate([500, 200, 500]);
+          let endSound = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg');
+          endSound.play();
+          clearInterval(countdownInterval);
+          return;
+        }
+
+        let hrs = Math.floor(remaining / (1000 * 60 * 60));
+        let mins = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+        let secs = Math.floor((remaining % (1000 * 60)) / 1000);
+        let ms = Math.floor((remaining % 1000) / 10);
+
+        document.getElementById("countdown").innerText =
+          String(hrs).padStart(2, "0") + ":" +
+          String(mins).padStart(2, "0") + ":" +
+          String(secs).padStart(2, "0") + ":" +
+          String(ms).padStart(2, "0");
+
+        let elapsed = totalShiftMs - remaining;
+        let progress = (elapsed / totalShiftMs) * 100;
+
+        let circle = document.getElementById("circleProgress");
+        let circumference = 2 * Math.PI * 90;
+        circle.style.strokeDasharray = circumference;
+        circle.style.strokeDashoffset = circumference - (progress / 100) * circumference;
+
+        if (progress < 33) { circle.style.stroke = "red"; }
+        else if (progress < 66) { circle.style.stroke = "orange"; }
+        else { circle.style.stroke = "green"; }
+
+        let nowIST = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+        document.getElementById("datetime").innerText = "IST: " + nowIST;
+      }
+
+      updateCountdown();
+      countdownInterval = setInterval(updateCountdown, 10);
+    }
+
+    function resetShift() {
+      clearInterval(countdownInterval);
+      document.getElementById("countdown").innerText = "00:00:00:00";
+      document.getElementById("exitTime").innerText = "";
+      document.getElementById("datetime").innerText = "";
+      let circle = document.getElementById("circleProgress");
+      circle.style.strokeDashoffset = 565;
+      circle.style.stroke = "red";
+
+      // enable again
+      document.getElementById("entryTime").disabled = false;
+      document.getElementById("startBtn").disabled = false;
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle("dark-mode");
+    }
+  </script>
+</body>
+</html>
